@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mirage Lens</title>
+  <link rel="icon" href="logo.svg">
+  <link rel="stylesheet" href="styles.css">
+  <script src="brand.js"></script>
+  <script src="i18n.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="logo.svg" alt="" class="logo">
+      <div>
+        <div class="brand-name" data-brand="appName">Mirage Lens</div>
+        <div class="brand-by">by <a data-brand="author" target="_blank" rel="noopener">Hossamudin Hassan</a></div>
+      </div>
+    </div>
+    <div class="pills">
+      <span class="pill"><i class="i-heart"></i><span data-brand="license">Free for the community</span></span>
+      <span class="pill"><i class="i-lock"></i><span>Private · runs on your device</span></span>
+    </div>
+    <div class="top-right">
+      <div id="status" class="status loading" title="Model status"><span class="dot"></span><span id="statusText">Starting…</span></div>
+      <button id="langBtn" class="ghost lang-btn" title="Language / اللغة">العربية</button>
+      <button id="helpBtn" class="ghost" aria-label="How to use">How to use</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- LEFT: steps -->
+    <aside class="panel steps">
+      <section class="step">
+        <h2><span class="num">1</span>What should it look at?</h2>
+        <div class="source-grid">
+          <button class="source" data-source="photo"><span class="ico">🖼️</span><b>Photo</b><small>Upload or paste</small></button>
+          <button class="source" data-source="camera"><span class="ico">📷</span><b>Camera</b><small>Laptop or webcam</small></button>
+          <button class="source" data-source="screen"><span class="ico">🖥️</span><b>Screen</b><small>A window or tab</small></button>
+          <button class="source" data-source="video"><span class="ico">🎬</span><b>Video</b><small>A recorded file</small></button>
+        </div>
+        <label id="cameraPicker" class="field" hidden>
+          <span>Camera</span>
+          <select id="cameraSelect"></select>
+        </label>
+      </section>
+
+      <section class="step">
+        <h2><span class="num">2</span>What should it do?</h2>
+        <div class="mode-list" role="radiogroup">
+          <label class="mode"><input type="radio" name="mode" value="describe" checked><span><b>✨ Describe everything</b><small>Scene, objects, text and its reasoning</small></span></label>
+          <label class="mode"><input type="radio" name="mode" value="objects"><span><b>🔲 Find objects</b><small>Boxes and outlines around things</small></span></label>
+          <label class="mode"><input type="radio" name="mode" value="text"><span><b>🔤 Read text</b><small>Signs, labels, screens (Latin letters)</small></span></label>
+          <label class="mode"><input type="radio" name="mode" value="find"><span><b>🔍 Look for something</b><small>Tell it what to look for</small></span></label>
+          <label class="mode"><input type="radio" name="mode" value="ask"><span><b>💬 Ask questions</b><small>Yes / no, pick one, how many</small></span></label>
+        </div>
+
+        <div id="findBox" class="mode-extra" hidden>
+          <label class="field"><span>What to look for (separate with commas)</span>
+            <input id="keywords" type="text" placeholder="e.g. phone, cup, person">
+          </label>
+        </div>
+
+        <div id="askBox" class="mode-extra" hidden>
+          <label class="field"><span>Start from a template</span>
+            <select id="templateSelect"></select>
+          </label>
+          <div id="questions"></div>
+          <button id="addQuestion" class="ghost small">+ Add a question</button>
+          <small class="note ar-only">Write questions in English: the vision model understands English (and 6 European languages). You can ask in Arabic in AI Chat.</small>
+        </div>
+      </section>
+
+      <section class="step">
+        <details id="settings">
+          <summary><span class="num">3</span>More settings <em>(optional)</em></summary>
+          <div class="settings-grid">
+            <label class="field"><span>Description language</span>
+              <select id="language">
+                <option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option>
+                <option value="es">Español</option><option value="it">Italiano</option><option value="nl">Nederlands</option><option value="pl">Polski</option>
+              </select>
+            </label>
+            <label class="field"><span>How sure it must be: <b id="confVal">Balanced</b></span>
+              <input id="conf" type="range" min="0.1" max="0.9" step="0.05" value="0.3">
+            </label>
+            <label class="field"><span>Live: check every</span>
+              <select id="interval">
+                <option value="0">As fast as possible</option><option value="2" selected>2 seconds</option>
+                <option value="5">5 seconds</option><option value="10">10 seconds</option><option value="30">30 seconds</option>
+              </select>
+            </label>
+            <label class="field"><span>Video scan: one look every</span>
+              <select id="scanStep">
+                <option value="1">1 second</option><option value="2" selected>2 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option>
+              </select>
+            </label>
+            <label class="field"><span>Alert me when it sees (optional)</span>
+              <input id="alertWords" type="text" placeholder="e.g. person, dog">
+            </label>
+            <div class="toggles">
+              <label><input type="checkbox" id="showBoxes" checked> Boxes</label>
+              <label><input type="checkbox" id="showMasks" checked> Outlines</label>
+              <label><input type="checkbox" id="showText" checked> Text</label>
+              <label><input type="checkbox" id="speakLive"> Read results aloud</label>
+            </div>
+          </div>
+        </details>
+      </section>
+    </aside>
+
+    <!-- CENTER: stage -->
+    <section class="center">
+      <div class="stage" id="stage">
+        <div class="empty" id="emptyState">
+          <div class="empty-art">
+            <img src="logo.svg" alt="">
+          </div>
+          <h1 data-brand="tagline">See and understand any photo, camera or screen.</h1>
+          <p>Pick a source on the left, <b>drop a photo or video here</b>, or paste an image with <kbd>Ctrl</kbd>+<kbd>V</kbd>.</p>
+          <div class="empty-actions">
+            <button class="primary" data-source="camera">📷 Start camera</button>
+            <button class="ghost" data-source="photo">🖼️ Choose a photo</button>
+            <button class="ghost" id="sampleBtn">Try an example</button>
+          </div>
+        </div>
+        <div class="media" id="media" hidden>
+          <img id="photo" alt="">
+          <video id="video" playsinline muted></video>
+          <canvas id="overlay"></canvas>
+          <div class="live-badge" id="liveBadge" hidden><span class="dot"></span>LIVE</div>
+          <button class="close-media" id="closeMedia" title="Close">✕</button>
+        </div>
+        <div class="busy" id="busy" hidden><div class="spinner"></div><span>Looking…</span></div>
+        <div class="dropping" id="dropping" hidden>Drop to open</div>
+      </div>
+
+      <div class="controls">
+        <button id="runBtn" class="primary big" disabled>✨ Analyze</button>
+        <button id="liveBtn" class="big" hidden>▶ Start live</button>
+        <button id="scanBtn" class="big" hidden>🎞️ Scan whole video</button>
+        <button id="snapBtn" class="ghost" disabled title="Save picture with results">⬇ Save picture</button>
+        <span class="meta" id="metaText"></span>
+      </div>
+      <div class="progress" id="scanProgress" hidden><div class="bar" id="scanBar"></div></div>
+    </section>
+
+    <!-- RIGHT: results -->
+    <aside class="panel results">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="summary">Summary</button>
+        <button class="tab" data-tab="answers">Answers</button>
+        <button class="tab tab-ai" data-tab="chat">✦ AI Chat</button>
+        <button class="tab" data-tab="timeline">Timeline <span id="tlCount" class="count"></span></button>
+        <button class="tab" data-tab="data">Data</button>
+      </div>
+
+      <div class="tabpane active" id="tab-summary">
+        <div class="placeholder" id="summaryEmpty">Results will appear here.</div>
+        <div id="summary" hidden>
+          <div class="say">
+            <p id="sayText" data-noi18n dir="auto"></p>
+            <div class="say-actions">
+              <button id="speakBtn" class="ghost small" title="Read aloud">🔊 Read aloud</button>
+              <button id="askAiBtn" class="ghost small ai-btn" title="Chat with an AI about this result">✦ Ask AI about this</button>
+            </div>
+          </div>
+          <div class="card" id="sceneCard"><h3>Scene</h3><div id="sceneBody" data-noi18n></div></div>
+          <div class="card" id="objectsCard"><h3>Objects <span class="count" id="objCount"></span></h3><ul class="obj-list" id="objList" data-noi18n></ul></div>
+          <div class="card" id="textCard"><h3>Text found</h3><ul class="text-list" id="textList" data-noi18n></ul></div>
+          <div class="card" id="relCard"><h3>Relations &amp; events</h3><ul class="plain" id="relList" data-noi18n></ul></div>
+          <div class="card" id="whyCard"><h3>Why it thinks so</h3><p class="why" id="whyText" data-noi18n></p><small class="note">This is the model's own reasoning. It can be wrong.</small></div>
+        </div>
+      </div>
+
+      <div class="tabpane" id="tab-answers">
+        <div class="placeholder" id="answersEmpty">Choose <b>💬 Ask questions</b> in step 2, then press Analyze.</div>
+        <div id="answers" data-noi18n></div>
+      </div>
+
+      <div class="tabpane chatpane" id="tab-chat">
+        <div class="chat-head">
+          <button id="modelChip" class="model-chip" title="Change the AI model"><span id="modelName" data-noi18n>openrouter/free</span><span id="modelBadges"></span><span class="caret">▾</span></button>
+          <button class="ghost small" id="newChat" title="Start a new chat">New chat</button>
+          <button class="ghost small" id="aiSettingsBtn" title="AI settings">⚙</button>
+        </div>
+
+        <div id="chatSetup" class="chat-setup" hidden>
+          <h3>✦ Optional: chat with an AI about what it saw</h3>
+          <p>Ask follow-up questions, get explanations, captions or translations, in any language including Arabic.</p>
+          <ol>
+            <li>Create a free key at <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a> (free account).</li>
+            <li>Paste it here and press Save:</li>
+          </ol>
+          <div class="row"><input type="password" id="setupKey" placeholder="sk-or-v1-…" autocomplete="off"><button class="primary" id="setupSave">Save</button></div>
+          <small class="note">Your key is saved only on this computer. Free models cost nothing (they have daily limits).</small>
+          <button class="ghost small" id="setupOther">Use another provider (Ollama, LM Studio…)</button>
+        </div>
+
+        <div class="chat-log" id="chatLog" data-noi18n></div>
+
+        <div class="chat-bottom">
+          <div class="chat-context">
+            <label title="Send Mirage's text results to the AI"><input type="checkbox" id="ctxResult" checked> Use the results <span id="ctxResultInfo" class="muted"></span></label>
+            <label id="ctxImageWrap" title="Send the picture so the AI can look at it"><input type="checkbox" id="ctxImage"> <span id="ctxImageLabel">Send the picture too</span></label>
+            <label id="ctxTimelineWrap" hidden><input type="checkbox" id="ctxTimeline" checked> Timeline (<span id="ctxTlN">0</span>)</label>
+          </div>
+          <div class="chips" id="quickPrompts"></div>
+          <form class="chat-input" id="chatForm">
+            <textarea id="chatText" rows="2" dir="auto" placeholder="Ask anything about what it saw… (any language)"></textarea>
+            <button class="primary" id="sendBtn" type="submit">Send</button>
+            <button class="danger" id="stopBtn" type="button" hidden>Stop</button>
+          </form>
+          <small class="note privacy">🔒 Mirage runs on your device. AI Chat sends your question and the results (and the picture, if ticked) to <b id="providerName">OpenRouter</b>.</small>
+        </div>
+      </div>
+
+      <div class="tabpane" id="tab-timeline">
+        <div class="tl-actions">
+          <button class="ghost small" id="exportCsv">Export CSV</button>
+          <button class="ghost small" id="exportJsonl">Export JSON</button>
+          <button class="ghost small" id="clearTl">Clear</button>
+        </div>
+        <div class="placeholder" id="tlEmpty">Live checks and video scans are listed here. Click one to see it again.</div>
+        <ol class="timeline" id="timeline" data-noi18n></ol>
+      </div>
+
+      <div class="tabpane" id="tab-data">
+        <div class="tl-actions">
+          <button class="ghost small" id="copyJson">Copy</button>
+          <button class="ghost small" id="downloadJson">Download</button>
+        </div>
+        <pre id="json" class="json">{}</pre>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    <span><b data-brand="appName">Mirage Lens</b> · <span data-brand="license">Free for the community</span> · Made by <a data-brand="author" target="_blank" rel="noopener">Hossamudin Hassan</a></span>
+    <span id="brandLinks"></span>
+    <span class="muted">Powered by the open <a href="https://huggingface.co/Cactus-Compute/mirage" target="_blank" rel="noopener">Cactus Mirage</a> model (Apache-2.0). Independent community project, not affiliated with Cactus Compute.</span>
+  </footer>
+
+  <dialog id="help">
+    <form method="dialog">
+      <h2>How to use <span data-brand="appName">Mirage Lens</span></h2>
+      <ol class="help-steps">
+        <li><b>Pick what to look at:</b> a photo, your camera, your screen, or a video file.</li>
+        <li><b>Pick what to do:</b> describe everything, find objects, read text, look for something specific, or ask your own questions.</li>
+        <li><b>Press ✨ Analyze.</b> For camera, screen and video you can also press <b>▶ Start live</b> to keep checking, or <b>🎞️ Scan whole video</b> to go through a recording.</li>
+      </ol>
+      <h3>Good to know</h3>
+      <ul>
+        <li>🔒 Mirage runs on this computer. Nothing is uploaded, unless you use the optional AI Chat.</li>
+        <li>⏱️ Each look takes about 1–3 seconds on a laptop.</li>
+        <li>🔤 It reads Latin letters only (English, French, Spanish…), not Arabic yet.</li>
+        <li>🤔 It's a small model, so double-check anything important.</li>
+        <li>⌨️ Shortcut: press <kbd>Space</kbd> to analyze.</li>
+      </ul>
+      <div class="dialog-actions"><button class="primary">Got it</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="aiDialog" class="ai-dialog">
+    <div class="ai-dialog-head"><h2>✦ AI settings</h2><button class="ghost small" id="aiClose">✕</button></div>
+
+    <section class="ai-sec">
+      <h3>Provider</h3>
+      <label class="radio"><input type="radio" name="provider" value="openrouter" checked> <span><b>OpenRouter</b>: many free models, one key (recommended)</span></label>
+      <label class="radio"><input type="radio" name="provider" value="custom"> <span><b>Another provider</b>: any OpenAI-compatible address, e.g. Ollama or LM Studio on this computer</span></label>
+      <div id="customUrlRow" class="row" hidden>
+        <input type="text" id="baseUrl" placeholder="http://localhost:11434/v1">
+        <button id="saveUrl">Save</button>
+      </div>
+    </section>
+
+    <section class="ai-sec">
+      <h3>API key <span id="keyState" class="muted"></span></h3>
+      <div class="row">
+        <input type="password" id="apiKey" placeholder="Paste a new key (optional for local providers)" autocomplete="off">
+        <button class="primary" id="saveKey">Save</button>
+        <button id="testKey">Test</button>
+        <button class="ghost" id="removeKey" title="Delete the saved key">Remove</button>
+      </div>
+      <small class="note" id="keyNote">Get a free key at <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a>. It's saved only on this computer.</small>
+    </section>
+
+    <section class="ai-sec">
+      <h3>Model <span class="muted" id="modelCount"></span></h3>
+      <div class="row">
+        <input type="text" id="modelSearch" placeholder="Search models…">
+      </div>
+      <div class="model-filters">
+        <label><input type="checkbox" id="fFree" checked> Free only</label>
+        <label><input type="checkbox" id="fVision"> Can see pictures 👁</label>
+        <button class="ghost small" id="refreshModels" title="Reload list">↻</button>
+      </div>
+      <div class="model-list" id="modelList" data-noi18n><div class="placeholder">Loading models…</div></div>
+      <div class="row">
+        <input type="text" id="customModel" placeholder="…or type a model id, e.g. google/gemma-4-31b-it:free">
+        <button id="useCustomModel">Use</button>
+      </div>
+    </section>
+
+    <section class="ai-sec">
+      <h3>Answer language</h3>
+      <select id="answerLang">
+        <option value="auto">Same language as my question</option>
+        <option value="English">English</option>
+        <option value="Arabic">العربية (Arabic)</option>
+        <option value="Egyptian Arabic">العامية المصرية (Egyptian Arabic)</option>
+        <option value="French">Français</option>
+        <option value="Spanish">Español</option>
+        <option value="German">Deutsch</option>
+        <option value="Turkish">Türkçe</option>
+        <option value="Italian">Italiano</option>
+        <option value="Portuguese">Português</option>
+        <option value="Urdu">اردو</option>
+        <option value="Hindi">हिन्दी</option>
+      </select>
+    </section>
+  </dialog>
+
+  <div id="toast" class="toast" hidden></div>
+  <input type="file" id="photoInput" accept="image/*" hidden>
+  <input type="file" id="videoInput" accept="video/*" hidden>
+  <script src="app.js"></script>
+  <script src="chat.js"></script>
+</body>
+</html>

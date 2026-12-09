@@ -1,0 +1,17 @@
+# local environment & secrets
+.venv/
+__pycache__/
+*.pyc
+app/data/
+.claude/
+.env
+
+# test media and outputs
+*.mp4
+*.webm
+*.jsonl
+synthetic.png
+
+# personal working files (not part of the app)
+Test images/
+video-kit/
